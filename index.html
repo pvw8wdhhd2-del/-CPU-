@@ -9,7 +9,8 @@ html,body{height:100%;margin:0;background:#10141c;color:#eee;font-family:sans-se
 body{display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{flex:1;min-height:0;width:100%}
 #b{display:flex;gap:8px;padding:8px}
-button{flex:1;height:84px;font-size:32px;border:0;border-radius:14px;background:#2b3548;color:#eee;touch-action:none}
+button{flex:1;height:84px;font-size:32px;border:0;border-bottom:4px solid #ff4655;background:#1f2b38;color:#ece8e1;touch-action:none;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+button:active{background:#ff4655}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="b"><button id="l">◀</button><button id="r">▶</button></div>
@@ -42,7 +43,9 @@ if(p.hp<=0||e.hp<=0)state=p.hp>0?'win':e.hp>0?'lose':'draw'}
 function draw(){
 const w=c.width=c.clientWidth,h=c.height=c.clientHeight,s=Math.min(w*.32,h*.4);
 const ex=w/2+(e.x-p.x)*s,ey=h*.45+s*.17,cx=w/2;
-x.fillStyle='#1b2333';x.fillRect(0,h*.5,w,h*.5);
+x.fillStyle='#8fa9b8';x.fillRect(0,0,w,h*.5);
+for(const[k,bw,bh,col]of[[-1.7,.9,.9,'#b9a58c'],[-.6,.5,.45,'#6d7f87'],[.55,.6,.6,'#a8937a'],[1.7,.9,1,'#7d8b8f']]){x.fillStyle=col;x.fillRect(w/2+(k-p.x*.6)*s-bw*s/2,h*.5-bh*s,bw*s,bh*s)}
+x.fillStyle='#4a4f55';x.fillRect(0,h*.5,w,h*.5);
 x.strokeStyle='#33415c';for(let i=-8;i<=8;i++){x.beginPath();x.moveTo(w/2+(i*.25-p.x)*s,h*.5);x.lineTo(w/2+(i*.25-p.x)*s*3,h);x.stroke()}
 x.strokeStyle='#4fd1ff';x.lineWidth=5;for(const k of[-.92,.92]){x.beginPath();x.moveTo(w/2+(k-p.x)*s,h*.5);x.lineTo(w/2+(k-p.x)*s*3,h);x.stroke()}x.lineWidth=1;
 x.fillStyle=flash[0]>0?'#fff':'#ff5a5a';
@@ -54,10 +57,13 @@ x.fillStyle=b.i?'#ff8a8a':'#ffe066';const eh=ey-s*.17,ph=h*(b.i?.62:.76),m=n*n;x
 if(flash[1]>.12){x.fillStyle='rgba(255,0,0,.3)';x.fillRect(0,0,w,h)}
 const gy=h*.76+(flash[0]>0?4:0);x.fillStyle='#8892a6';x.beginPath();x.moveTo(cx-7,gy);x.lineTo(cx+7,gy);x.lineTo(cx+34,h);x.lineTo(cx-22,h);x.fill();
 x.fillStyle='#c9986b';x.beginPath();x.arc(cx+14,h-18,26,0,7);x.fill();
-x.strokeStyle='#fff';x.strokeRect(cx-4,h*.45-4,8,8);
-x.textAlign='center';x.fillStyle='#eee';x.font='18px sans-serif';
-x.fillText('CPU '+'■'.repeat(Math.max(0,e.hp)),cx,28);
-x.fillText('自分 '+'■'.repeat(Math.max(0,p.hp)),cx,54);
+x.fillStyle='#00ffc8';for(const[a,b,cc,d]of[[-6,-1,4,2],[2,-1,4,2],[-1,-6,2,4],[-1,2,2,4]])x.fillRect(cx+a,h*.45+b,cc,d);
+x.fillStyle='rgba(15,25,35,.8)';x.fillRect(cx-90,8,180,44);x.fillRect(8,h-58,92,50);x.fillRect(w-100,h-58,92,50);
+for(let i=0;i<5;i++){x.fillStyle=i<e.hp?'#ff4655':'#44505c';x.fillRect(cx-78+i*32,36,28,8)}
+x.textAlign='center';x.fillStyle='#ece8e1';x.font='bold 14px sans-serif';x.fillText('ENEMY',cx,28);
+x.font='bold 30px sans-serif';x.fillText(Math.max(0,p.hp)*20,54,h-22);x.fillText((2-(p.n|0))+' / 2',w-54,h-22);
+if(state!=='play'){x.fillStyle='rgba(15,25,35,.85)';x.fillRect(0,h*.66-42,w,88);x.fillStyle='#ff4655';x.fillRect(0,h*.66-42,w,4)}
+x.fillStyle='#ece8e1';
 if(state!=='play'){x.font='bold 30px sans-serif';
 x.fillText({title:'止まって撃て',win:'勝ち！',lose:'負け…',draw:'相打ち'}[state],cx,h*.66);
 x.font='16px sans-serif';x.fillText('◀か▶で開始。指を離すと撃つ',cx,h*.66+30)}}
