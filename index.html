@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,6 +11,11 @@ body{display:flex;flex-direction:column;user-select:none;-webkit-user-select:non
 #profile{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#18212d;font-size:14px}
 #profile button,#register button{height:auto;min-height:38px;font-size:14px;padding:8px 14px;border:1px solid #425268;border-bottom:2px solid #ff4655;clip-path:none;flex:0 0 auto}
 #profileName{font-weight:bold;color:#00ffc8;overflow-wrap:anywhere}
+#modeNav{display:flex;gap:8px;padding:8px 10px;background:#141d28;border-bottom:1px solid #334155}
+#modeNav button{height:44px;flex:1;font-size:14px;font-weight:bold;border:1px solid #425268;border-bottom:3px solid #526174;border-radius:7px;background:#263242;color:#aeb9c7;clip-path:none;touch-action:auto;opacity:.62;cursor:not-allowed}
+#modeNav button:disabled{pointer-events:none}
+#modeNav button.current{background:#263d4b;border-color:#00a98c;color:#d7fff5;opacity:.85}
+#modeNote{text-align:center;padding:3px 8px 5px;font-size:11px;color:#8493a5;background:#141d28}
 canvas{flex:1;min-height:0;width:100%}
 #register{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,9,15,.88)}
 #register.show{display:flex}
@@ -20,10 +26,16 @@ canvas{flex:1;min-height:0;width:100%}
 #register button{width:100%;background:#26394a;color:#fff}
 #registerError{min-height:18px;color:#ff8b95;font-size:12px}
 #b{display:flex;gap:8px;padding:8px}
-button{flex:1;height:84px;font-size:32px;border:0;border-bottom:4px solid #ff4655;background:#1f2b38;color:#ece8e1;touch-action:none;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
-button:active{background:#ff4655}
+#b button{flex:1;height:84px;font-size:32px;border:0;border-bottom:4px solid #ff4655;background:#1f2b38;color:#ece8e1;touch-action:none;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+#b button:active{background:#ff4655}
 </style></head><body>
 <div id="profile"><span>プレイヤー：<span id="profileName">未登録</span></span><button id="changeName" type="button">名前を登録</button></div>
+<nav id="modeNav" aria-label="ゲームモード">
+<button class="current" type="button" disabled aria-disabled="true" title="準備中">CPU対戦</button>
+<button type="button" disabled aria-disabled="true" title="準備中">オンライン対戦</button>
+<button type="button" disabled aria-disabled="true" title="準備中">ランキング</button>
+</nav>
+<div id="modeNote">モード選択機能は準備中です</div>
 <div id="register" class="show"><div id="registerPanel"><h1>プレイヤー登録</h1><p>ゲームで使用するプレイヤー名を登録してください。名前はこの端末のブラウザに保存されます。</p><form id="registerForm"><input id="playerNameInput" type="text" maxlength="12" autocomplete="nickname" placeholder="プレイヤー名（12文字まで）" required><button type="submit">この名前で登録</button></form><div id="registerError"></div></div></div>
 <canvas id="c"></canvas>
 <div id="b"><button id="l">◀</button><button id="r">▶</button></div>
@@ -47,25 +59,13 @@ reset();
 function press(k,v){held[k]=v;if(v&&state!=='play'&&playerName){reset();state='play'}}
 document.getElementById('changeName').addEventListener('click',openRegistration);
 document.getElementById('registerForm').addEventListener('submit',ev=>{ev.preventDefault();const name=nameInput.value.trim();if(!name){registerError.textContent='プレイヤー名を入力してください。';return}if(name.length>12){registerError.textContent='12文字以内で入力してください。';return}savePlayerName(name)});
-for(const k of['l','r']){const b=document.getElementById(k);
-b.onpointerdown=ev=>{ev.preventDefault();b.setPointerCapture(ev.pointerId);press(k,1)};
-b.onpointerup=b.onpointercancel=()=>press(k,0)}
+for(const k of['l','r']){const b=document.getElementById(k);b.onpointerdown=ev=>{ev.preventDefault();b.setPointerCapture(ev.pointerId);press(k,1)};b.onpointerup=b.onpointercancel=()=>press(k,0)}
 const keys={ArrowLeft:'l',ArrowRight:'r'};
 onkeydown=ev=>keys[ev.key]&&press(keys[ev.key],1);
 onkeyup=ev=>keys[ev.key]&&press(keys[ev.key],0);
 function shoot(a,b,i,dt){a.t+=dt;if(a.t<.22||a.n>=2)return;a.t=.04;a.n=(a.n|0)+1;shots.push({i,x:a.x,z:0})}
-function fly(dt){shots=shots.filter(s=>{s.z+=dt/.35;if(s.z<1)return true;
-const b=s.i?p:e;if(Math.abs(s.x-b.x)<.17){b.hp--;if(s.i){flash[1]=.2;navigator.vibrate&&navigator.vibrate(30)}else flash[0]=.15}return false})}
-function update(dt){
-const d=held.r-held.l;
-if(d){p.x=Math.max(-.8,Math.min(.8,p.x+d*2.4*dt));p.t=0;p.n=0}else shoot(p,e,0,dt);
-e.move-=dt;
-if(e.move<=0){
- if(e.dir){e.dir=0;e.move=.45+Math.random()*.35}
- else{e.dir=Math.random()<.6?Math.sign(p.x-e.x)||1:(Math.random()<.5?-1:1);e.move=.12+Math.random()*.25}}
-if(e.dir){e.x=Math.max(-.8,Math.min(.8,e.x+e.dir*2*dt));e.t=0;e.n=0}else shoot(e,p,1,dt);
-fly(dt);
-if(p.hp<=0||e.hp<=0)state=p.hp>0?'win':e.hp>0?'lose':'draw'}
+function fly(dt){shots=shots.filter(s=>{s.z+=dt/.35;if(s.z<1)return true;const b=s.i?p:e;if(Math.abs(s.x-b.x)<.17){b.hp--;if(s.i){flash[1]=.2;navigator.vibrate&&navigator.vibrate(30)}else flash[0]=.15}return false})}
+function update(dt){const d=held.r-held.l;if(d){p.x=Math.max(-.8,Math.min(.8,p.x+d*2.4*dt));p.t=0;p.n=0}else shoot(p,e,0,dt);e.move-=dt;if(e.move<=0){if(e.dir){e.dir=0;e.move=.45+Math.random()*.35}else{e.dir=Math.random()<.6?Math.sign(p.x-e.x)||1:(Math.random()<.5?-1:1);e.move=.12+Math.random()*.25}}if(e.dir){e.x=Math.max(-.8,Math.min(.8,e.x+e.dir*2*dt));e.t=0;e.n=0}else shoot(e,p,1,dt);fly(dt);if(p.hp<=0||e.hp<=0)state=p.hp>0?'win':e.hp>0?'lose':'draw'}
 function draw(){
 const w=c.width=c.clientWidth,h=c.height=c.clientHeight,s=Math.min(w*.32,h*.4);
 const ex=w/2+(e.x-p.x)*s,ey=h*.45+s*.17,cx=w/2;
@@ -74,12 +74,10 @@ for(const[k,bw,bh,col]of[[-1.7,.9,.9,'#b9a58c'],[-.6,.5,.45,'#6d7f87'],[.55,.6,.
 x.fillStyle='#4a4f55';x.fillRect(0,h*.5,w,h*.5);
 x.strokeStyle='#33415c';for(let i=-8;i<=8;i++){x.beginPath();x.moveTo(w/2+(i*.25-p.x)*s,h*.5);x.lineTo(w/2+(i*.25-p.x)*s*3,h);x.stroke()}
 x.strokeStyle='#4fd1ff';x.lineWidth=5;for(const k of[-.92,.92]){x.beginPath();x.moveTo(w/2+(k-p.x)*s,h*.5);x.lineTo(w/2+(k-p.x)*s*3,h);x.stroke()}x.lineWidth=1;
-x.fillStyle=flash[0]>0?'#fff':'#ff5a5a';
-x.beginPath();x.arc(ex,ey-s*.17,s*.08,0,7);x.fill();x.fillRect(ex-s*.11,ey-s*.08,s*.22,s*.3);
+x.fillStyle=flash[0]>0?'#fff':'#ff5a5a';x.beginPath();x.arc(ex,ey-s*.17,s*.08,0,7);x.fill();x.fillRect(ex-s*.11,ey-s*.08,s*.22,s*.3);
 function line(a,b,cc,d,col,wd){x.strokeStyle=col;x.lineWidth=wd;x.beginPath();x.moveTo(a,b);x.lineTo(cc,d);x.stroke();x.lineWidth=1}
 if(e.t>0&&!(e.n>=2))line(ex,ey,cx+(e.x-p.x)*s*3,h,'rgba(255,90,90,'+e.t*2+')',2);
-for(const b of shots){const n=b.i?b.z:1-b.z,fx=w/2+(b.x-p.x)*s,nx=w/2+(b.x-p.x)*s*3;
-x.fillStyle=b.i?'#ff8a8a':'#ffe066';const eh=ey-s*.17,ph=h*(b.i?.62:.76),m=n*n;x.beginPath();x.arc(fx+(nx-fx)*m,eh+(ph-eh)*m,2+(b.i?12:4)*m,0,7);x.fill()}
+for(const b of shots){const n=b.i?b.z:1-b.z,fx=w/2+(b.x-p.x)*s,nx=w/2+(b.x-p.x)*s*3;x.fillStyle=b.i?'#ff8a8a':'#ffe066';const eh=ey-s*.17,ph=h*(b.i?.62:.76),m=n*n;x.beginPath();x.arc(fx+(nx-fx)*m,eh+(ph-eh)*m,2+(b.i?12:4)*m,0,7);x.fill()}
 if(flash[1]>.12){x.fillStyle='rgba(255,0,0,.3)';x.fillRect(0,0,w,h)}
 const gy=h*.76+(flash[0]>0?4:0);x.fillStyle='#8892a6';x.beginPath();x.moveTo(cx-7,gy);x.lineTo(cx+7,gy);x.lineTo(cx+34,h);x.lineTo(cx-22,h);x.fill();
 x.fillStyle='#c9986b';x.beginPath();x.arc(cx+14,h-18,26,0,7);x.fill();
@@ -89,12 +87,7 @@ for(let i=0;i<5;i++){x.fillStyle=i<e.hp?'#ff4655':'#44505c';x.fillRect(cx-78+i*3
 x.textAlign='center';x.fillStyle='#ece8e1';x.font='bold 14px sans-serif';x.fillText('ENEMY',cx,28);x.textAlign='left';x.font='bold 12px sans-serif';x.fillStyle='#00ffc8';x.fillText(playerName||'PLAYER',14,24);
 x.font='bold 30px sans-serif';x.fillText(Math.max(0,p.hp)*20,54,h-22);x.fillText((2-(p.n|0))+' / 2',w-54,h-22);
 if(state!=='play'){x.fillStyle='rgba(15,25,35,.85)';x.fillRect(0,h*.66-42,w,88);x.fillStyle='#ff4655';x.fillRect(0,h*.66-42,w,4)}
-x.fillStyle='#ece8e1';
-if(state!=='play'){x.font='bold 30px sans-serif';
-x.fillText({title:'止まって撃て',win:'勝ち！',lose:'負け…',draw:'相打ち'}[state],cx,h*.66);
-x.font='16px sans-serif';x.fillText(playerName?'◀か▶で開始。指を離すと撃つ':'先にプレイヤー名を登録してください',cx,h*.66+30)}}
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
-if(state==='play'){flash=flash.map(f=>f-dt);update(dt)}else flash=[0,0];
-draw();requestAnimationFrame(loop)}
+x.fillStyle='#ece8e1';if(state!=='play'){x.font='bold 30px sans-serif';x.fillText({title:'止まって撃て',win:'勝ち！',lose:'負け…',draw:'相打ち'}[state],cx,h*.66);x.font='16px sans-serif';x.fillText(playerName?'◀か▶で開始。指を離すと撃つ':'先にプレイヤー名を登録してください',cx,h*.66+30)}}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(state==='play'){flash=flash.map(f=>f-dt);update(dt)}else flash=[0,0];draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
